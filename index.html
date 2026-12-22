@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark" />
   <meta name="description" content="PROXUS" />
   <title>PROXUS</title>
-<link rel="icon" href="../assets/proxus.svg" type="image/svg+xml">
+<link rel="icon" href="./assets/proxus.svg" type="image/svg+xml">
   <script type="importmap">
   {
     "imports": {
@@ -449,7 +449,7 @@
   const {createElement: h} = React;
 
   const SEARCH_API = "https://api.360-search.com/";
-  const SUPABASE_PROXY = "https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/web-viewer";
+  const PROXUS_PROXY = "https://proxus-proxy.help-360-management.workers.dev/";
 
   const iconPaths = {
     search: h("g", null, h("circle", {cx:11, cy:11, r:7}), h("line", {x1:21, y1:21, x2:16.65, y2:16.65})),
@@ -809,11 +809,11 @@
   }
 
   function proxify(url){
-    return SUPABASE_PROXY+"?url="+encodeURIComponent(url);
+    return PROXUS_PROXY+"?url="+encodeURIComponent(url);
   }
 
   function proxyAsset(url){
-    return SUPABASE_PROXY+"?asset=1&url="+encodeURIComponent(url);
+    return PROXUS_PROXY+"?asset=1&url="+encodeURIComponent(url);
   }
 
   function isSpecialUrl(value){
@@ -823,7 +823,7 @@
   function isProxyUrl(value){
     try{
       const parsed=new URL(value,window.location.href);
-      const proxy=new URL(SUPABASE_PROXY);
+      const proxy=new URL(PROXUS_PROXY);
       return parsed.origin===proxy.origin && parsed.pathname===proxy.pathname;
     }catch{
       return false;
@@ -960,7 +960,7 @@
       const bridge=doc.createElement('script');
       bridge.textContent=`(()=>{
         const __PROXUS_PAGE=${JSON.stringify(pageUrl)};
-        const __PROXUS_PROXY=${JSON.stringify(SUPABASE_PROXY)};
+        const __PROXUS_PROXY=${JSON.stringify(PROXUS_PROXY)};
         const __asset=(u)=>__PROXUS_PROXY+'?asset=1&url='+encodeURIComponent(u);
         const __page=(input)=>{try{return new URL(String(input),__PROXUS_PAGE).href}catch{return String(input)}};
         const __http=(u)=>/^https?:$/i.test(new URL(u).protocol);

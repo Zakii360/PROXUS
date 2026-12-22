@@ -1,0 +1,12 @@
+[package]
+name = "proxus"
+version = "0.1.0"
+description = "PROXUS desktop web workspace"
+authors = ["360Digital, Co."]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.8.1" }
+
+[dependencies]
+tauri = { version = "2.13.1" }
