@@ -121,3 +121,42 @@ test("rejects redirects to private destinations", async () => {
     assert.equal(calls, 1);
   });
 });
+
+test("preserves the requested URL fragment when fetching the page", async () => {
+  await withMockFetch(async request => {
+    assert.equal(request.url, "https://example.com/page");
+    return new Response("fragment page");
+  }, async () => {
+    const response = await proxusWorker.fetch(proxyRequest("https://example.com/page#section"));
+
+    assert.equal(response.headers.get("X-Final-Url"), "https://example.com/page#section");
+    assert.equal(await response.text(), "fragment page");
+  });
+});
+
+test("uses a redirect fragment when the upstream redirect supplies one", async () => {
+  let calls = 0;
+
+  await withMockFetch(async request => {
+    calls += 1;
+
+    if (calls === 1) {
+      assert.equal(request.url, "https://example.com/start");
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: "/final#new-section"
+        }
+      });
+    }
+
+    assert.equal(request.url, "https://example.com/final");
+    return new Response("redirected fragment");
+  }, async () => {
+    const response = await proxusWorker.fetch(proxyRequest("https://example.com/start#old-section"));
+
+    assert.equal(response.headers.get("X-Final-Url"), "https://example.com/final#new-section");
+    assert.equal(await response.text(), "redirected fragment");
+    assert.equal(calls, 2);
+  });
+});

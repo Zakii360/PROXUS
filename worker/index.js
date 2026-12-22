@@ -120,7 +120,6 @@ function getTarget(request, workerUrl) {
     throw new ProxyError(400, "The target URL is invalid.");
   }
 
-  target.hash = "";
   validateTarget(target, workerUrl);
 
   return target;
@@ -219,7 +218,10 @@ function redirectedMethod(status, method) {
 }
 
 async function fetchUpstream(request, target, workerUrl) {
-  let currentUrl = target;
+  let fragment = target.hash;
+  const currentUrl = new URL(target.href);
+  currentUrl.hash = "";
+
   let upstreamRequest = createUpstreamRequest(request, currentUrl);
 
   for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
@@ -229,7 +231,7 @@ async function fetchUpstream(request, target, workerUrl) {
     if (!REDIRECT_STATUSES.has(response.status) || !location) {
       return {
         response,
-        finalUrl: response.url || currentUrl.href
+        finalUrl: withFragment(response.url || currentUrl.href, fragment)
       };
     }
 
@@ -242,6 +244,10 @@ async function fetchUpstream(request, target, workerUrl) {
       nextUrl = new URL(location, currentUrl);
     } catch {
       throw new ProxyError(502, "The target returned an invalid redirect.");
+    }
+
+    if (nextUrl.hash) {
+      fragment = nextUrl.hash;
     }
 
     nextUrl.hash = "";
@@ -292,6 +298,13 @@ async function fetchUpstream(request, target, workerUrl) {
   }
 
   throw new ProxyError(508, "The target exceeded the redirect limit.");
+}
+
+function withFragment(rawUrl, fragment) {
+  const url = new URL(rawUrl);
+  url.hash = fragment;
+
+  return url.href;
 }
 
 function proxyResponse(request, upstreamResponse, finalUrl) {
