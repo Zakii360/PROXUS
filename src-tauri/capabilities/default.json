@@ -1,11 +1,27 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-capability",
-  "description": "The PROXUS window can open HTTP and HTTPS links in the system browser, with no native filesystem or shell permissions.",
+  "description": "The PROXUS window can open HTTP, HTTPS, mailto, and tel links externally. It has no native filesystem or shell permissions.",
   "windows": [
     "main"
   ],
   "permissions": [
-    "opener:allow-default-urls"
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "http://**"
+        },
+        {
+          "url": "https://**"
+        },
+        {
+          "url": "mailto:*"
+        },
+        {
+          "url": "tel:*"
+        }
+      ]
+    }
   ]
 }
