@@ -1584,8 +1584,23 @@
       if(activeTab?.url)fetchPage(activeTab.url,"get",false,activeTab.id);
     },[]);
 
-    const submitHome=(e)=>{e.preventDefault();navigate(homeQuery)};
-    const submitOmni=(e)=>{e.preventDefault();navigate(query)};
+    const handleSearchKeyDown=(e)=>{
+      if(e.key!=="Enter" || e.isComposing)return;
+      e.preventDefault();
+      navigate(e.currentTarget.value);
+    };
+
+    const submitHome=(e)=>{
+      e.preventDefault();
+      const input=e.currentTarget.querySelector("input");
+      navigate(input?.value ?? homeQuery);
+    };
+
+    const submitOmni=(e)=>{
+      e.preventDefault();
+      const input=e.currentTarget.querySelector("input");
+      navigate(input?.value ?? query);
+    };
 
     const activeBookmarked=bookmarks.some(b=>b.url===currentUrl);
 
@@ -1615,10 +1630,13 @@
         ),
         !collapsed && h("form", {
           className:"side-search",
-          onSubmit:e=>{e.preventDefault();navigate(query)}
+          onSubmit:e=>{
+            e.preventDefault();
+            navigate(e.currentTarget.querySelector("input")?.value ?? query);
+          }
         },
           h(Icon, {name:"search",size:14}),
-          h("input", {value:query,onChange:e=>setQuery(e.target.value),placeholder:"Search or enter URL"})
+          h("input", {value:query,onChange:e=>setQuery(e.target.value),onKeyDown:handleSearchKeyDown,placeholder:"Search or enter URL",autoComplete:"off"})
         ),
         !collapsed && h("div", {className:"bookmarks"},
           [
@@ -1731,7 +1749,9 @@
           h("input", {
             value:query,
             onChange:e=>setQuery(e.target.value),
-            placeholder:"Search or enter URL"
+            onKeyDown:handleSearchKeyDown,
+            placeholder:"Search or enter URL",
+            autoComplete:"off"
           }),
           h(motion.button, {
             type:"button",
@@ -1799,6 +1819,7 @@
               h("input",{
                 value:homeQuery,
                 onChange:e=>{setHomeQuery(e.target.value);setQuery(e.target.value)},
+                onKeyDown:handleSearchKeyDown,
                 placeholder:"Search or enter URL",
                 autoComplete:"off"
               })
