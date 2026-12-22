@@ -160,3 +160,38 @@ test("uses a redirect fragment when the upstream redirect supplies one", async (
     assert.equal(calls, 2);
   });
 });
+
+test("rewrites relative CSS asset URLs through the proxy", async () => {
+  await withMockFetch(async request => {
+    assert.equal(request.url, "https://cdn.example.com/css/site.css");
+    return new Response(`
+      @font-face { src: url("../fonts/site.woff2") format("woff2"); }
+      .hero { background-image: url('/images/hero.webp'); }
+      @import "theme/dark.css";
+      .icon { background: url(data:image/svg+xml,abc); }
+    `, {
+      headers: { "Content-Type": "text/css; charset=utf-8" }
+    });
+  }, async () => {
+    const response = await proxusWorker.fetch(proxyRequest("https://cdn.example.com/css/site.css", {
+      headers: { "Origin": "tauri://localhost" }
+    }));
+    const css = await response.text();
+
+    assert.match(css, /url\("https:\/\/proxus-proxy\.example\/\?asset=1&url=https%3A%2F%2Fcdn\.example\.com%2Ffonts%2Fsite\.woff2"\)/);
+    assert.match(css, /url\("https:\/\/proxus-proxy\.example\/\?asset=1&url=https%3A%2F%2Fcdn\.example\.com%2Fimages%2Fhero\.webp"\)/);
+    assert.match(css, /@import "https:\/\/proxus-proxy\.example\/\?asset=1&url=https%3A%2F%2Fcdn\.example\.com%2Fcss%2Ftheme%2Fdark\.css"/);
+    assert.match(css, /url\(data:image\/svg\+xml,abc\)/);
+    assert.equal(response.headers.get("Content-Length"), null);
+    assert.equal(response.headers.get("ETag"), null);
+  });
+});
+
+test("does not rewrite CSS unless the request is marked as an asset", async () => {
+  await withMockFetch(async () => new Response(".hero{background:url(../hero.png)}", {
+    headers: { "Content-Type": "text/css" }
+  }), async () => {
+    const response = await proxusWorker.fetch(proxyRequest("https://example.com/css/site.css"));
+    assert.equal(await response.text(), ".hero{background:url(../hero.png)}");
+  });
+});
