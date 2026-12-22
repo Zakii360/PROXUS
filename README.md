@@ -48,7 +48,7 @@ npm run build:linux
 npm run build:mac
 ```
 
-Installers are written under `src-tauri/target/release/bundle/`. The GitHub Actions build is **manually triggered** from the Actions tab and publishes separate Windows, Linux, and macOS artifacts.
+Installers are written under `src-tauri/target/release/bundle/`. The GitHub Actions build is **manually triggered** from the Actions tab and publishes Linux x64 and Windows x64 installers plus separate macOS Intel and Apple Silicon installers.
 
 ## Cloudflare proxy
 

@@ -13,15 +13,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Linux
+          - name: Linux x64
             runner: ubuntu-24.04
             bundles: deb,appimage
-          - name: Windows
+            artifact: proxus-linux-x64
+          - name: Windows x64
             runner: windows-latest
             bundles: nsis
-          - name: macOS
+            artifact: proxus-windows-x64
+          - name: macOS Apple Silicon
             runner: macos-latest
             bundles: dmg
+            artifact: proxus-macos-arm64
+          - name: macOS Intel
+            runner: macos-26-intel
+            bundles: dmg
+            artifact: proxus-macos-x64
 
     runs-on: ${{ matrix.runner }}
 
@@ -68,7 +75,7 @@ jobs:
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
-          name: proxus-${{ matrix.name }}
+          name: ${{ matrix.artifact }}
           path: src-tauri/target/release/bundle/**/*
           if-no-files-found: error
           retention-days: 14
