@@ -1003,18 +1003,20 @@
             return false;
           }
         };
-        const __nativeOpen=window.open.bind(window);
-        window.open=function(url,target,features){
+        window.open=function(url,target){
           if(url==null || String(url).trim()===''){
-            return __nativeOpen(url,target,features);
+            return null;
           }
           let absolute='';
           try{absolute=__page(url)}catch{}
-          if(absolute && __external(absolute)){
-            parent.postMessage({type:'360-open-external',url:absolute},'*');
-            return null;
-          }
-          return __nativeOpen(url,target,features);
+          if(!absolute || !__external(absolute))return null;
+          const windowTarget=String(target||'').toLowerCase();
+          const opensNewWindow=!windowTarget || !['_self','_top','_parent'].includes(windowTarget);
+          parent.postMessage({
+            type:!__http(absolute)?'360-open-external':opensNewWindow?'360-new-tab':'360-navigate',
+            url:absolute
+          },'*');
+          return null;
         };
         const __retryAttr=(el,attr)=>{
           const relay=el.getAttribute('data-proxus-relay-'+attr.replace(/[^a-z0-9]+/gi,'-'));
@@ -1177,7 +1179,7 @@
               const target=(a.getAttribute('target')||baseTarget).toLowerCase();
               const opensNewWindow=target==='_blank' || (target && !['_self','_top','_parent'].includes(target));
               parent.postMessage({
-                type:!__http(u.href)||opensNewWindow?'360-open-external':'360-navigate',
+                type:!__http(u.href)?'360-open-external':opensNewWindow?'360-new-tab':'360-navigate',
                 url:u.href
               },'*');
             }
@@ -1241,6 +1243,7 @@
     const [sourceMode,setSourceMode]=useState(false);
     const [frameHtml,setFrameHtml]=useState("");
     const [searchType,setSearchType]=useState("web");
+    const [searchProvider,setSearchProvider]=useStorage("proxus-search-provider","cse");
     const [safeSearch,setSafeSearch]=useState(true);
     const [dustEnabled,setDustEnabled]=useState(true);
     const [settingsOpen,setSettingsOpen]=useState(false);
@@ -1363,7 +1366,12 @@
       setResults([]);
 
       try{
-        if(type==='web'){
+        if(type==='web' && searchProvider==='duckduckgo'){
+          const searchUrl='https://html.duckduckgo.com/html/?q='+encodeURIComponent(value);
+          setShowResults(false);
+          await fetchPage(searchUrl);
+          return;
+        }else if(type==='web'){
           const [gsc,official]=await Promise.allSettled([
             triggerGcse(value,'web'),
             fetchOfficialSearch(value,'web',safeSearch,50,1)
@@ -1449,6 +1457,17 @@
       setMobileOpen(false);
     };
 
+    const openInNewTab=(rawUrl)=>{
+      const url=resolveNavigation(rawUrl,currentUrl);
+      if(!url)return;
+      const id=crypto.randomUUID ? crypto.randomUUID() : "px-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+      const tab={id,title:"Loading…",url:"",history:[],historyIndex:-1};
+      setTabs(prev=>[...prev,tab]);
+      setActiveId(id);
+      setMobileOpen(false);
+      fetchPage(url,"get",true,id);
+    };
+
     const closeTab=(id)=>{
       if(tabs.length<=1){
         showHome();
@@ -1503,6 +1522,7 @@
         const data=event.data;
         if(!data||typeof data!=="object")return;
         if(data.type==="360-navigate"&&data.url)fetchPage(resolveNavigation(data.url,currentUrl),data.method);
+        if(data.type==="360-new-tab"&&typeof data.url==="string")openInNewTab(data.url);
         if(data.type==="360-open-external"&&typeof data.url==="string")openExternalUrl(data.url);
         if(data.type==="360-meta"&&data.url){
           const metaUrl=resolveNavigation(data.url,currentUrl);
@@ -1974,6 +1994,15 @@
                   h("div",{className:"settings-options"},[["web","Web"],["news","News"],["shopping","Shopping"],["image","Images"]].map(([type,label])=>
                     h(motion.button,{key:type,className:"settings-option"+(searchType===type?" active":""),onClick:()=>setSearchType(type),whileTap:{scale:.97}},label)
                   ))
+                ),
+                h("div",{className:"settings-section"},
+                  h("div",{className:"settings-label"},"Search provider"),
+                  h("div",{className:"settings-options"},
+                    [["cse","PROXUS search"],["duckduckgo","DuckDuckGo"]].map(([provider,label])=>
+                      h(motion.button,{key:provider,className:"settings-option"+(searchProvider===provider?" active":""),onClick:()=>setSearchProvider(provider),whileTap:{scale:.97}},label)
+                    )
+                  ),
+                  h("div",{className:"settings-muted"},searchProvider==="duckduckgo"?"DuckDuckGo HTML results open inside the PROXUS viewer.":"Use the existing PROXUS results experience.")
                 ),
                 h("div",{className:"settings-section"},
                   h("div",{className:"settings-label"},"Safety"),
