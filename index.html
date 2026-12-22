@@ -995,6 +995,16 @@
         const __asset=(u)=>__PROXUS_PROXY+'?asset=1&url='+encodeURIComponent(u);
         const __page=(input)=>{try{return new URL(String(input),__PROXUS_PAGE).href}catch{return String(input)}};
         const __http=(u)=>/^https?:$/i.test(new URL(u).protocol);
+        const __nativeOpen=window.open.bind(window);
+        window.open=function(url,target,features){
+          let absolute='';
+          try{absolute=__page(url)}catch{}
+          if(absolute && __http(absolute)){
+            parent.postMessage({type:'360-open-external',url:absolute},'*');
+            return null;
+          }
+          return __nativeOpen(url,target,features);
+        };
         const __retryAttr=(el,attr)=>{
           const relay=el.getAttribute('data-proxus-relay-'+attr.replace(/[^a-z0-9]+/gi,'-'));
           const original=el.getAttribute('data-proxus-original-'+attr.replace(/[^a-z0-9]+/gi,'-'));
@@ -1152,7 +1162,8 @@
             if(__http(u.href)){
               e.preventDefault();
               e.stopPropagation();
-              const target=(a.getAttribute('target')||'').toLowerCase();
+              const baseTarget=document.querySelector('base[target]')?.getAttribute('target')||'';
+              const target=(a.getAttribute('target')||baseTarget).toLowerCase();
               const opensNewWindow=target==='_blank' || (target && !['_self','_top','_parent'].includes(target));
               parent.postMessage({
                 type:opensNewWindow?'360-open-external':'360-navigate',
