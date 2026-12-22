@@ -307,7 +307,55 @@ function withFragment(rawUrl, fragment) {
   return url.href;
 }
 
-function proxyResponse(request, upstreamResponse, finalUrl) {
+function proxiedAssetUrl(rawUrl, baseUrl, requestUrl) {
+  const value = String(rawUrl || "").trim();
+
+  if (!value || value.startsWith("#") || /^(?:data:|blob:|javascript:|about:)/i.test(value)) {
+    return rawUrl;
+  }
+
+  let target;
+  try {
+    target = new URL(value, baseUrl);
+  } catch {
+    return rawUrl;
+  }
+
+  if (target.protocol !== "http:" && target.protocol !== "https:") {
+    return rawUrl;
+  }
+
+  const proxyUrl = new URL(requestUrl);
+  proxyUrl.searchParams.set("asset", "1");
+  proxyUrl.searchParams.set("url", target.href);
+
+  return proxyUrl.href;
+}
+
+function rewriteCssAssets(css, baseUrl, requestUrl) {
+  const rewrite = rawUrl => proxiedAssetUrl(rawUrl, baseUrl, requestUrl);
+
+  let output = String(css || "").replace(
+    /url\(\s*(?:(["'])(.*?)\1|([^)]*?))\s*\)/gi,
+    (match, quote, quotedUrl, unquotedUrl) => {
+      const rawUrl = (quotedUrl ?? unquotedUrl ?? "").trim();
+      const nextUrl = rewrite(rawUrl);
+      return nextUrl === rawUrl ? match : `url("${nextUrl}")`;
+    }
+  );
+
+  output = output.replace(
+    /(@import\s+)(["'])([^"']+)\2/gi,
+    (match, prefix, quote, rawUrl) => {
+      const nextUrl = rewrite(rawUrl);
+      return nextUrl === rawUrl ? match : `${prefix}"${nextUrl}"`;
+    }
+  );
+
+  return output;
+}
+
+async function proxyResponse(request, upstreamResponse, finalUrl) {
   const headers = new Headers(upstreamResponse.headers);
 
   headers.delete("set-cookie");
@@ -320,7 +368,28 @@ function proxyResponse(request, upstreamResponse, finalUrl) {
     headers.set(name, value);
   }
 
-  return new Response(upstreamResponse.body, {
+  let body = upstreamResponse.body;
+  const requestUrl = new URL(request.url);
+  const isAssetRequest = requestUrl.searchParams.get("asset") === "1";
+  const contentType = headers.get("Content-Type") || "";
+
+  if (isAssetRequest && /^(?:text\/css|application\/css)(?:;|$)/i.test(contentType)) {
+    const css = await upstreamResponse.text();
+    body = rewriteCssAssets(css, finalUrl, request.url);
+
+    for (const header of [
+      "Accept-Ranges",
+      "Content-Encoding",
+      "Content-Length",
+      "Content-MD5",
+      "Content-Range",
+      "ETag"
+    ]) {
+      headers.delete(header);
+    }
+  }
+
+  return new Response(body, {
     status: upstreamResponse.status,
     statusText: upstreamResponse.statusText,
     headers
@@ -345,7 +414,7 @@ export default {
       const target = getTarget(request, workerUrl);
       const { response, finalUrl } = await fetchUpstream(request, target, workerUrl);
 
-      return proxyResponse(request, response, finalUrl);
+      return await proxyResponse(request, response, finalUrl);
     } catch (error) {
       if (error instanceof ProxyError) {
         return errorResponse(request, error.status, error.message);
