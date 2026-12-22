@@ -5,3 +5,8 @@ release/
 *.log
 .DS_Store
 Thumbs.db
+.wrangler/
+worker/.dev.vars
+src-tauri/target/
+src-tauri/gen/schemas/
+src-tauri/icons/

@@ -1,98 +1,89 @@
 # PROXUS
-I guess you could say I forked some obfuscated React code from [Lucide](https://lucideon.top) and rewrote a tabbed web proxy for cheating to whatever I wanted to make.
 
+PROXUS is a tabbed web workspace with search, bookmarks, themes, a proxied web viewer, and a native desktop shell.
 
-it's like I'm adhd with the random side projects (no offense to the adhd community, 💙 you guys) should I get tested 😭(like actually, not as a joke)
+The interface began from the Lucide project source and has since been substantially modified. PROXUS is not presented as a from-scratch implementation.
 
+## Desktop application
 
-_______________________________________________
-# PROXUS
+The desktop application uses **Tauri 2** and the operating system's native webview. Electron is no longer used. Links explicitly opening a new window are sent to the system browser through Tauri's opener plugin.
 
-PROXUS is a custom web-viewing and search workspace built by modifying Lucide's original source and then combining it with my own web-development work and experience from the 360 project.
+### Requirements
 
-It is not a completely original implementation from scratch. The project started from Lucide's source structure and visual direction, then I changed, extended, and rebuilt large parts of the behavior, interface, proxy/viewer flow, search experience, settings, animations, and Electron packaging.
+- Node.js 24 or newer
+- Rust stable toolchain
+- npm and Git
+- Windows: WebView2 Runtime
+- macOS: Xcode Command Line Tools
+- Linux: WebKitGTK 4.1 and the Tauri system packages
 
-## What PROXUS is
+On Debian or Ubuntu, install the Tauri build dependencies with:
 
-PROXUS is a browser-style web workspace with a custom interface around a proxied web viewer. It includes search, tabs, bookmarks, a web-viewing surface, custom navigation behavior, themes, cursor/caret settings, and an Electron desktop build.
+```sh
+sudo apt update
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
+  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+```
 
-The project also contains work influenced by the techniques and patterns I developed while working on 360, especially around frontend web development, proxy/web-viewer behavior, search UI, JavaScript integration, and desktop packaging.
+### Run locally
 
-### Setup
+```sh
+git clone https://github.com/Zakii360/PROXUS.git
+cd PROXUS
+npm install
+npm start
+```
 
-## Requirements
+### Build installers
 
-Node.js 24 or newer
+```sh
+npm run build
+```
 
-`npm`
+Platform-specific builds are also available:
 
-`Git`
-
-Electron is installed through the project's npm dependencies
-
-Clone the repository
-
-`git clone https://github.com/Zakii360/PROXUS.git
-cd PROXUS`
-
-Replace the repository URL with the actual PROXUS repository URL.
-
-Install dependencies
-
-`npm install --legacy-peer-deps`
-
-Start PROXUS locally
-
-`npm start`
-
-This launches the Electron desktop application and loads the local index.html through the Electron shell.
-
-Build the desktop app
-
-Build for the current platform with:
-
-`npm run build`
-
-The packaged application is written to the dist/ directory.
-
-Platform-specific scripts are also available:
-`
+```sh
 npm run build:win
 npm run build:linux
 npm run build:mac
-`
-The exact output format depends on the target configured in package.json and electron-builder.
-To install desktop apps, check actions history for old productions do download. If they aren't available, fork the repo, enable actions and run it yourself for the download.
-## Actions
+```
 
-The repository includes separate workflows for Windows, Linux, and macOS builds.
+Installers are written under `src-tauri/target/release/bundle/`. The GitHub Actions build is **manually triggered** from the Actions tab and publishes Linux x64 and Windows x64 installers plus separate macOS Intel and Apple Silicon installers.
 
-They install the Node dependencies, run the Electron build, and upload the generated desktop artifacts. The workflows can also be used for tagged releases depending on the event configuration in each YAML file.
+## Cloudflare proxy
 
-For local development, GitHub Actions is not required. `npm start` is enough to run PROXUS on a development machine.
-_____________________________________
-# How the project came together
+The web viewer and its asset/network bridge use the dedicated **`proxus-proxy`** Cloudflare Worker:
 
-PROXUS is basically a combination of two parts:
+`https://proxus-proxy.help-360-management.workers.dev/`
 
-Lucide source - the starting point for the original structure, interface ideas, and base project being modified.
+The Worker source and configuration live in `worker/`. The existing `360vpn-proxy` Worker is separate and is not used or modified by PROXUS.
 
-My own 360/web-development work - the implementation knowledge and techniques I brought in from building 360, including frontend architecture, web-viewer behavior, search interfaces, proxy-related client logic, animations, interaction design, and Electron packaging.
+Run the Worker locally:
 
-The result is a heavily modified project rather than a fresh implementation written from zero, otherwise this would look too good to be true (especially with the implementation of react!)
-____________________
+```sh
+npm run dev:proxy
+npm run test:proxy
+```
 
-# Privacy and networking
+Deploy it to the Cloudflare account selected in Wrangler:
 
-PROXUS is designed around its web-viewing/proxy architecture rather than simply opening arbitrary pages in the system browser. The desktop Electron shell provides the application window; the web-viewing behavior remains part of the PROXUS application itself.
+```sh
+npx wrangler login
+npm run deploy:proxy
+```
 
-A PROXUS location selector should not be treated as proof that the computer's system-wide network connection has changed. Geographic routing, when implemented, belongs to the upstream web-viewer/proxy layer.
+The proxy accepts HTTP and HTTPS targets, streams upstream responses, follows and validates redirects, exposes the final URL to the viewer, and blocks local/private destinations. It is a public relay endpoint; apply Cloudflare rate limiting or an authenticated access layer before operating it as a broadly shared public service.
 
-Of course, the desktop app is not required.
-______________________________________________________________
-# Credits: 
-[ap5z](https://github.com/coinbaselarper) for Lucide's site source code
-[mingzew2](https://github.com/mingzew2) for the basic web-viewer implementation guide in the 360 repo
-[google](https://github.com/google) for cse which powers search
+## Privacy and networking
 
-Respect the licenses and notices of the upstream Lucide project and any other third-party code or services used by PROXUS.
+PROXUS proxies requests made by its in-app viewer. It does not change the device's system-wide network route and should not be treated as a VPN.
+
+The proxy does not persist browsing data or provide a cookie jar. Requests are sent through the Cloudflare Worker to the requested public origin. Worker telemetry is configured to redact query strings so destination URLs are not recorded in request logs.
+
+## Credits
+
+- [ap5z](https://github.com/coinbaselarper) for the original Lucide site source.
+- [mingzew2](https://github.com/mingzew2) for the web-viewer implementation guide in the 360 repository.
+- [Google](https://github.com/google) for the Custom Search Engine integration used by search.
+
+Respect the licenses and notices of the upstream Lucide project and all third-party code and services used by PROXUS.

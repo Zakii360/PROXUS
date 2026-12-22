@@ -1,65 +1,32 @@
 {
   "name": "proxus",
   "version": "0.1.0",
-  "description": "PROXUS \u2014 a privacy-focused web workspace with a proxied web viewer.",
+  "description": "PROXUS, a privacy-focused web workspace with a Cloudflare-proxied web viewer.",
   "author": "360Digital, Co.",
-  "main": "electron/main.js",
   "homepage": "https://360-search.com",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "start": "electron .",
-    "build:win": "electron-builder --win --x64",
-    "build:linux": "electron-builder --linux deb AppImage",
-    "build:mac": "electron-builder --mac dmg"
+    "start": "tauri dev",
+    "build": "tauri build",
+    "build:win": "tauri build --bundles nsis",
+    "build:linux": "tauri build --bundles deb,appimage",
+    "build:mac": "tauri build --bundles dmg",
+    "prepare:app": "node scripts/prepare-app.mjs",
+    "icons": "tauri icon assets/proxus-icon.png --output src-tauri/icons",
+    "tauri": "tauri",
+    "dev:proxy": "wrangler dev --config worker/wrangler.jsonc",
+    "deploy:proxy": "wrangler deploy --config worker/wrangler.jsonc",
+    "test:proxy": "node --test worker/index.test.js"
   },
   "devDependencies": {
-    "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
+    "@tauri-apps/cli": "2.13.1",
+    "wrangler": "4.176.2"
   },
-  "build": {
-    "appId": "com.360digital.proxus",
-    "productName": "PROXUS",
-    "copyright": "Copyright \u00a9 2026 360Digital, Co.",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "index.html",
-      "electron/**/*"
-    ],
-    "asar": true,
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "linux": {
-      "target": [
-        "deb",
-        "AppImage"
-      ],
-      "category": "Network"
-    },
-    "mac": {
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "x64",
-            "arm64"
-          ]
-        }
-      ],
-      "category": "public.app-category.utilities"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
+  "dependencies": {
+    "@tauri-apps/plugin-opener": "2.7.3"
   }
 }

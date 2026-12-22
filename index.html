@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark" />
   <meta name="description" content="PROXUS" />
   <title>PROXUS</title>
-<link rel="icon" href="../assets/proxus.svg" type="image/svg+xml">
+<link rel="icon" href="./assets/proxus-icon.png" type="image/png">
   <script type="importmap">
   {
     "imports": {
@@ -39,6 +39,15 @@
     }
 
     *{box-sizing:border-box}
+    html,body,*{
+      scrollbar-width:none !important;
+      -ms-overflow-style:none !important;
+    }
+    *::-webkit-scrollbar{
+      width:0 !important;
+      height:0 !important;
+      display:none !important;
+    }
     html,body,#root{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
     body{
       color:var(--text);
@@ -449,7 +458,29 @@
   const {createElement: h} = React;
 
   const SEARCH_API = "https://api.360-search.com/";
-  const SUPABASE_PROXY = "https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/web-viewer";
+  const PROXUS_PROXY = "https://proxus-proxy.help-360-management.workers.dev/";
+
+  function openExternalUrl(rawUrl){
+    let url;
+    try{
+      url=new URL(String(rawUrl||""),window.location.href);
+    }catch{
+      return;
+    }
+
+    if(!["http:","https:","mailto:","tel:"].includes(url.protocol))return;
+
+    const openUrl=window.__TAURI__?.opener?.openUrl;
+    if(typeof openUrl==="function"){
+      void openUrl(url.href).catch(error=>{
+        console.error("Could not open external URL",error);
+      });
+      return;
+    }
+
+    const opened=window.open(url.href,"_blank","noopener,noreferrer");
+    if(opened)opened.opener=null;
+  }
 
   const iconPaths = {
     search: h("g", null, h("circle", {cx:11, cy:11, r:7}), h("line", {x1:21, y1:21, x2:16.65, y2:16.65})),
@@ -809,11 +840,11 @@
   }
 
   function proxify(url){
-    return SUPABASE_PROXY+"?url="+encodeURIComponent(url);
+    return PROXUS_PROXY+"?url="+encodeURIComponent(url);
   }
 
   function proxyAsset(url){
-    return SUPABASE_PROXY+"?asset=1&url="+encodeURIComponent(url);
+    return PROXUS_PROXY+"?asset=1&url="+encodeURIComponent(url);
   }
 
   function isSpecialUrl(value){
@@ -823,7 +854,7 @@
   function isProxyUrl(value){
     try{
       const parsed=new URL(value,window.location.href);
-      const proxy=new URL(SUPABASE_PROXY);
+      const proxy=new URL(PROXUS_PROXY);
       return parsed.origin===proxy.origin && parsed.pathname===proxy.pathname;
     }catch{
       return false;
@@ -960,10 +991,31 @@
       const bridge=doc.createElement('script');
       bridge.textContent=`(()=>{
         const __PROXUS_PAGE=${JSON.stringify(pageUrl)};
-        const __PROXUS_PROXY=${JSON.stringify(SUPABASE_PROXY)};
+        const __PROXUS_PROXY=${JSON.stringify(PROXUS_PROXY)};
         const __asset=(u)=>__PROXUS_PROXY+'?asset=1&url='+encodeURIComponent(u);
         const __page=(input)=>{try{return new URL(String(input),__PROXUS_PAGE).href}catch{return String(input)}};
         const __http=(u)=>/^https?:$/i.test(new URL(u).protocol);
+        const __external=(u)=>{
+          try{
+            const parsed=new URL(u);
+            return __http(parsed.href)||parsed.protocol==='mailto:'||parsed.protocol==='tel:';
+          }catch{
+            return false;
+          }
+        };
+        const __nativeOpen=window.open.bind(window);
+        window.open=function(url,target,features){
+          if(url==null || String(url).trim()===''){
+            return __nativeOpen(url,target,features);
+          }
+          let absolute='';
+          try{absolute=__page(url)}catch{}
+          if(absolute && __external(absolute)){
+            parent.postMessage({type:'360-open-external',url:absolute},'*');
+            return null;
+          }
+          return __nativeOpen(url,target,features);
+        };
         const __retryAttr=(el,attr)=>{
           const relay=el.getAttribute('data-proxus-relay-'+attr.replace(/[^a-z0-9]+/gi,'-'));
           const original=el.getAttribute('data-proxus-original-'+attr.replace(/[^a-z0-9]+/gi,'-'));
@@ -1115,8 +1167,21 @@
         // can be fetched against the real origin URL, never about:srcdoc.
         document.addEventListener('click',e=>{
           const a=e.target?.closest?.('a[href]'); if(!a)return;
-          const raw=a.getAttribute('href'); if(!raw || /^(?:#|javascript:|mailto:|tel:|data:|blob:)/i.test(raw))return;
-          try{const u=new URL(raw,__PROXUS_PAGE); if(__http(u.href)){e.preventDefault();e.stopPropagation();parent.postMessage({type:'360-navigate',url:u.href},'*');}}catch{}
+          const raw=a.getAttribute('href'); if(!raw || /^(?:#|javascript:|data:|blob:)/i.test(raw))return;
+          try{
+            const u=new URL(raw,__PROXUS_PAGE);
+            if(__external(u.href)){
+              e.preventDefault();
+              e.stopPropagation();
+              const baseTarget=document.querySelector('base[target]')?.getAttribute('target')||'';
+              const target=(a.getAttribute('target')||baseTarget).toLowerCase();
+              const opensNewWindow=target==='_blank' || (target && !['_self','_top','_parent'].includes(target));
+              parent.postMessage({
+                type:!__http(u.href)||opensNewWindow?'360-open-external':'360-navigate',
+                url:u.href
+              },'*');
+            }
+          }catch{}
         },true);
         document.addEventListener('submit',e=>{
           const form=e.target; if(!form?.action)return;
@@ -1438,6 +1503,7 @@
         const data=event.data;
         if(!data||typeof data!=="object")return;
         if(data.type==="360-navigate"&&data.url)fetchPage(resolveNavigation(data.url,currentUrl),data.method);
+        if(data.type==="360-open-external"&&typeof data.url==="string")openExternalUrl(data.url);
         if(data.type==="360-meta"&&data.url){
           const metaUrl=resolveNavigation(data.url,currentUrl);
           setUrl(metaUrl);
@@ -1752,6 +1818,7 @@
           href:item.url||item.image||"#",
           target:"_blank",
           rel:"noopener noreferrer",
+          onClick:e=>{e.preventDefault();openExternalUrl(item.url||item.image)},
           initial:{opacity:0,y:8},
           animate:{opacity:1,y:0},
           transition:{delay:Math.min(i*.02,.16),type:"spring",stiffness:260,damping:28},

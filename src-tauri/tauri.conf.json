@@ -1,0 +1,63 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PROXUS",
+  "version": "0.1.0",
+  "identifier": "com.360digital.proxus",
+  "build": {
+    "beforeDevCommand": "npm run prepare:app",
+    "beforeBuildCommand": "npm run prepare:app && npm run icons",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "PROXUS",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 980,
+        "minHeight": 650,
+        "backgroundColor": [
+          7,
+          9,
+          15,
+          255
+        ]
+      }
+    ],
+    "security": {
+      "capabilities": [
+        "main-capability"
+      ],
+      "csp": null
+    },
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "deb",
+      "appimage",
+      "dmg"
+    ],
+    "category": "Utility",
+    "shortDescription": "Tabbed web workspace with a proxied viewer",
+    "longDescription": "A tabbed web workspace with search, bookmarks, themes, and a proxied web viewer.",
+    "copyright": "Copyright © 2026 360Digital, Co.",
+    "homepage": "https://360-search.com",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}
