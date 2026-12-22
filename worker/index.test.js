@@ -52,6 +52,7 @@ test("streams the upstream response and exposes its final URL", async () => {
   await withMockFetch(async request => {
     assert.equal(request.url, "https://example.com/page");
     assert.equal(request.headers.get("Origin"), "https://example.com");
+    assert.equal(request.cache, "no-store");
 
     return new Response("proxied page", {
       status: 200,
@@ -68,6 +69,7 @@ test("streams the upstream response and exposes its final URL", async () => {
 
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("X-Final-Url"), "https://example.com/page");
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
     assert.equal(response.headers.get("Access-Control-Allow-Origin"), "tauri://localhost");
     assert.equal(await response.text(), "proxied page");
   });

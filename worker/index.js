@@ -201,6 +201,7 @@ function createUpstreamRequest(request, target) {
     method,
     headers,
     body,
+    cache: "no-store",
     redirect: "manual"
   });
 }
@@ -270,6 +271,7 @@ async function fetchUpstream(request, target, workerUrl) {
       upstreamRequest = new Request(nextUrl.href, {
         method: nextMethod,
         headers: nextHeaders,
+        cache: "no-store",
         redirect: "manual"
       });
     } else {
@@ -281,6 +283,7 @@ async function fetchUpstream(request, target, workerUrl) {
         method: nextMethod,
         headers: nextHeaders,
         body,
+        cache: "no-store",
         redirect: "manual"
       });
     }
@@ -297,6 +300,7 @@ function proxyResponse(request, upstreamResponse, finalUrl) {
   headers.delete("set-cookie");
   headers.delete("set-cookie2");
   headers.set("X-Final-Url", finalUrl);
+  headers.set("Cache-Control", "no-store");
 
   const corsHeaders = createCorsHeaders(request);
   for (const [name, value] of corsHeaders) {
