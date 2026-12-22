@@ -1005,6 +1005,9 @@
         };
         const __nativeOpen=window.open.bind(window);
         window.open=function(url,target,features){
+          if(url==null || String(url).trim()===''){
+            return __nativeOpen(url,target,features);
+          }
           let absolute='';
           try{absolute=__page(url)}catch{}
           if(absolute && __external(absolute)){

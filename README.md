@@ -78,7 +78,7 @@ The proxy accepts HTTP and HTTPS targets, streams upstream responses, follows an
 
 PROXUS proxies requests made by its in-app viewer. It does not change the device's system-wide network route and should not be treated as a VPN.
 
-The proxy does not persist browsing data or provide a cookie jar. Requests are sent through the Cloudflare Worker to the requested public origin.
+The proxy does not persist browsing data or provide a cookie jar. Requests are sent through the Cloudflare Worker to the requested public origin. Worker telemetry is configured to redact query strings so destination URLs are not recorded in request logs.
 
 ## Credits
 
