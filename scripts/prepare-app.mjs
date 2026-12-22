@@ -14,7 +14,7 @@ await Promise.all([
     path.join(outputDirectory, "index.html")
   ),
   cp(
-    path.join(projectRoot, "assets", "proxus.svg"),
-    path.join(outputDirectory, "assets", "proxus.svg")
+    path.join(projectRoot, "assets", "proxus-icon.png"),
+    path.join(outputDirectory, "assets", "proxus-icon.png")
   )
 ]);

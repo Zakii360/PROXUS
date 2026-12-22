@@ -16,7 +16,7 @@
     "build:linux": "tauri build --bundles deb,appimage",
     "build:mac": "tauri build --bundles dmg",
     "prepare:app": "node scripts/prepare-app.mjs",
-    "icons": "tauri icon assets/proxus.svg --output src-tauri/icons",
+    "icons": "tauri icon assets/proxus-icon.png --output src-tauri/icons",
     "tauri": "tauri",
     "dev:proxy": "wrangler dev --config worker/wrangler.jsonc",
     "deploy:proxy": "wrangler deploy --config worker/wrangler.jsonc",
