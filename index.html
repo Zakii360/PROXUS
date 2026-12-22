@@ -39,6 +39,15 @@
     }
 
     *{box-sizing:border-box}
+    html,body,*{
+      scrollbar-width:none !important;
+      -ms-overflow-style:none !important;
+    }
+    *::-webkit-scrollbar{
+      width:0 !important;
+      height:0 !important;
+      display:none !important;
+    }
     html,body,#root{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
     body{
       color:var(--text);
@@ -450,6 +459,28 @@
 
   const SEARCH_API = "https://api.360-search.com/";
   const PROXUS_PROXY = "https://proxus-proxy.help-360-management.workers.dev/";
+
+  function openExternalUrl(rawUrl){
+    let url;
+    try{
+      url=new URL(String(rawUrl||""),window.location.href);
+    }catch{
+      return;
+    }
+
+    if(url.protocol!=="http:" && url.protocol!=="https:")return;
+
+    const openUrl=window.__TAURI__?.opener?.openUrl;
+    if(typeof openUrl==="function"){
+      void openUrl(url.href).catch(error=>{
+        console.error("Could not open external URL",error);
+      });
+      return;
+    }
+
+    const opened=window.open(url.href,"_blank","noopener,noreferrer");
+    if(opened)opened.opener=null;
+  }
 
   const iconPaths = {
     search: h("g", null, h("circle", {cx:11, cy:11, r:7}), h("line", {x1:21, y1:21, x2:16.65, y2:16.65})),
@@ -1116,7 +1147,19 @@
         document.addEventListener('click',e=>{
           const a=e.target?.closest?.('a[href]'); if(!a)return;
           const raw=a.getAttribute('href'); if(!raw || /^(?:#|javascript:|mailto:|tel:|data:|blob:)/i.test(raw))return;
-          try{const u=new URL(raw,__PROXUS_PAGE); if(__http(u.href)){e.preventDefault();e.stopPropagation();parent.postMessage({type:'360-navigate',url:u.href},'*');}}catch{}
+          try{
+            const u=new URL(raw,__PROXUS_PAGE);
+            if(__http(u.href)){
+              e.preventDefault();
+              e.stopPropagation();
+              const target=(a.getAttribute('target')||'').toLowerCase();
+              const opensNewWindow=target==='_blank' || (target && !['_self','_top','_parent'].includes(target));
+              parent.postMessage({
+                type:opensNewWindow?'360-open-external':'360-navigate',
+                url:u.href
+              },'*');
+            }
+          }catch{}
         },true);
         document.addEventListener('submit',e=>{
           const form=e.target; if(!form?.action)return;
@@ -1438,6 +1481,7 @@
         const data=event.data;
         if(!data||typeof data!=="object")return;
         if(data.type==="360-navigate"&&data.url)fetchPage(resolveNavigation(data.url,currentUrl),data.method);
+        if(data.type==="360-open-external"&&typeof data.url==="string")openExternalUrl(data.url);
         if(data.type==="360-meta"&&data.url){
           const metaUrl=resolveNavigation(data.url,currentUrl);
           setUrl(metaUrl);
@@ -1752,6 +1796,7 @@
           href:item.url||item.image||"#",
           target:"_blank",
           rel:"noopener noreferrer",
+          onClick:e=>{e.preventDefault();openExternalUrl(item.url||item.image)},
           initial:{opacity:0,y:8},
           animate:{opacity:1,y:0},
           transition:{delay:Math.min(i*.02,.16),type:"spring",stiffness:260,damping:28},

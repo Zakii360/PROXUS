@@ -1,7 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-capability",
-  "description": "The PROXUS window has no native filesystem, shell, or plugin permissions.",
-  "windows": ["main"],
-  "permissions": []
+  "description": "The PROXUS window can open HTTP and HTTPS links in the system browser, with no native filesystem or shell permissions.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "opener:allow-default-urls"
+  ]
 }

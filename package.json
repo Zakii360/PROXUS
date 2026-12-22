@@ -25,5 +25,8 @@
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1",
     "wrangler": "4.176.2"
+  },
+  "dependencies": {
+    "@tauri-apps/plugin-opener": "2.7.3"
   }
 }

@@ -17,17 +17,30 @@
         "height": 900,
         "minWidth": 980,
         "minHeight": 650,
-        "backgroundColor": [7, 9, 15, 255]
+        "backgroundColor": [
+          7,
+          9,
+          15,
+          255
+        ]
       }
     ],
     "security": {
-      "capabilities": ["main-capability"],
+      "capabilities": [
+        "main-capability"
+      ],
       "csp": null
-    }
+    },
+    "withGlobalTauri": true
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "deb", "appimage", "dmg"],
+    "targets": [
+      "nsis",
+      "deb",
+      "appimage",
+      "dmg"
+    ],
     "category": "Utility",
     "shortDescription": "Tabbed web workspace with a proxied viewer",
     "longDescription": "A tabbed web workspace with search, bookmarks, themes, and a proxied web viewer.",

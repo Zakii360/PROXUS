@@ -6,7 +6,7 @@ The interface began from the Lucide project source and has since been substantia
 
 ## Desktop application
 
-The desktop application uses **Tauri 2** and the operating system's native webview. Electron is no longer used.
+The desktop application uses **Tauri 2** and the operating system's native webview. Electron is no longer used. Links explicitly opening a new window are sent to the system browser through Tauri's opener plugin.
 
 ### Requirements
 
