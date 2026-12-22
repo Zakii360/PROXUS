@@ -336,7 +336,7 @@ function rewriteCssAssets(css, baseUrl, requestUrl) {
   const rewrite = rawUrl => proxiedAssetUrl(rawUrl, baseUrl, requestUrl);
 
   let output = String(css || "").replace(
-    /url\\(\\s*(?:(["'])(.*?)\\1|([^)]*?))\\s*\\)/gi,
+    /url\(\s*(?:(["'])(.*?)\1|([^)]*?))\s*\)/gi,
     (match, quote, quotedUrl, unquotedUrl) => {
       const rawUrl = (quotedUrl ?? unquotedUrl ?? "").trim();
       const nextUrl = rewrite(rawUrl);
@@ -345,7 +345,7 @@ function rewriteCssAssets(css, baseUrl, requestUrl) {
   );
 
   output = output.replace(
-    /(@import\\s+)(["'])([^"']+)\\2/gi,
+    /(@import\s+)(["'])([^"']+)\2/gi,
     (match, prefix, quote, rawUrl) => {
       const nextUrl = rewrite(rawUrl);
       return nextUrl === rawUrl ? match : `${prefix}"${nextUrl}"`;
@@ -373,7 +373,7 @@ async function proxyResponse(request, upstreamResponse, finalUrl) {
   const isAssetRequest = requestUrl.searchParams.get("asset") === "1";
   const contentType = headers.get("Content-Type") || "";
 
-  if (isAssetRequest && /^(?:text\\/css|application\\/css)(?:;|$)/i.test(contentType)) {
+  if (isAssetRequest && /^(?:text\/css|application\/css)(?:;|$)/i.test(contentType)) {
     const css = await upstreamResponse.text();
     body = rewriteCssAssets(css, finalUrl, request.url);
 

@@ -8,6 +8,11 @@ function proxyRequest(target, options = {}) {
     url.searchParams.set("url", target);
   }
 
+  if (options.asset) {
+    url.searchParams.set("asset", "1");
+    delete options.asset;
+  }
+
   return new Request(url, options);
 }
 
@@ -174,7 +179,8 @@ test("rewrites relative CSS asset URLs through the proxy", async () => {
     });
   }, async () => {
     const response = await proxusWorker.fetch(proxyRequest("https://cdn.example.com/css/site.css", {
-      headers: { "Origin": "tauri://localhost" }
+      headers: { "Origin": "tauri://localhost" },
+      asset: true
     }));
     const css = await response.text();
 
