@@ -1010,7 +1010,8 @@
           let absolute='';
           try{absolute=__page(url)}catch{}
           if(!absolute || !__external(absolute))return null;
-          const opensNewWindow=String(target||'').toLowerCase()==='_blank';
+          const windowTarget=String(target||'').toLowerCase();
+          const opensNewWindow=!windowTarget || !['_self','_top','_parent'].includes(windowTarget);
           parent.postMessage({
             type:!__http(absolute)?'360-open-external':opensNewWindow?'360-new-tab':'360-navigate',
             url:absolute
