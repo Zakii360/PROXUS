@@ -219,7 +219,7 @@ function redirectedMethod(status, method) {
 
 async function fetchUpstream(request, target, workerUrl) {
   let fragment = target.hash;
-  const currentUrl = new URL(target.href);
+  let currentUrl = new URL(target.href);
   currentUrl.hash = "";
 
   let upstreamRequest = createUpstreamRequest(request, currentUrl);
